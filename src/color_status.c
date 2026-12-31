@@ -13,7 +13,6 @@
 #include <string.h>
 
 static const double qwc_d50[3] = {0.96422, 1.0, 0.82521};
-static const double qwc_d65[3] = {0.95047, 1.0, 1.08883};
 static const double qwc_d65_cal[3] = {0.9505, 1.0, 1.089};
 
 /* Inverse of the D50-adapted sRGB matrix and the Bradford cone matrix. */
