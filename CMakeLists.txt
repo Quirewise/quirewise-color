@@ -18,7 +18,8 @@ else()
     set(QWC_LIBRARY_TYPE STATIC)
 endif()
 
-add_library(quirewise_color ${QWC_LIBRARY_TYPE} src/color_math.c src/color_icc.c)
+add_library(quirewise_color ${QWC_LIBRARY_TYPE}
+    src/color_math.c src/color_icc.c src/color_status.c)
 add_library(Quirewise::Color ALIAS quirewise_color)
 set_target_properties(quirewise_color PROPERTIES
     EXPORT_NAME Color
@@ -106,6 +107,7 @@ if(BUILD_TESTING)
     endfunction()
 
     qwc_test(quirewise_color_test tests/color_test.c)
+    qwc_test(quirewise_color_status_test tests/color_status_test.c)
 
     include(CheckLanguage)
     check_language(CXX)

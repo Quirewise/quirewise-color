@@ -136,6 +136,85 @@ QWC_API void qwc_calgray_convert(const uint8_t *gray, uint8_t *rgb,
                                  size_t count, const double white[3],
                                  double gamma);
 
+/* ------------------------------------------------------------------------- */
+/* M8-A1 append-only status APIs (ABI 1; existing calls above stay legacy)   */
+/* ------------------------------------------------------------------------- */
+
+typedef enum QwcStatus {
+    QWC_OK = 0,
+    QWC_E_INVALID_ARGUMENT = 1,
+    QWC_E_NONFINITE = 2,
+    QWC_E_BAD_HEADER = 3,
+    QWC_E_BAD_PROFILE = 4,
+    QWC_E_MISSING_TAG = 5,
+    QWC_E_TRUNCATED_TAG = 6,
+    QWC_E_UNSUPPORTED_PROFILE = 7,
+    QWC_E_UNSUPPORTED_CURVE = 8,
+    QWC_E_LIMIT = 9
+} QwcStatus;
+
+QWC_API const char *qwc_status_name(QwcStatus status);
+
+/* How a colour expressed relative to 'white' is adapted to the D50 PCS:
+ *   QWC_ADAPT_NONE      no chromatic adaptation; XYZ is interpreted as D50;
+ *   QWC_ADAPT_COMPONENT per-component scaling D50/white (legacy Cal semantics);
+ *   QWC_ADAPT_BRADFORD  Bradford cone-response adaptation to D50. */
+typedef enum QwcAdaptation {
+    QWC_ADAPT_NONE = 0,
+    QWC_ADAPT_COMPONENT = 1,
+    QWC_ADAPT_BRADFORD = 2
+} QwcAdaptation;
+
+/* New Lab/XYZ conversion with an explicit white point (NULL means D50) and
+ * adaptation. Unlike legacy qwc_lab_to_rgb(), the white argument is honoured.
+ * out is written only on QWC_OK; non-finite input returns QWC_E_NONFINITE. */
+QWC_API QwcStatus qwc_lab_to_rgb_ex(double L, double a, double b,
+                                    const double white[3],
+                                    QwcAdaptation adaptation,
+                                    uint8_t out[3]);
+QWC_API QwcStatus qwc_xyz_to_rgb_ex(const double xyz[3],
+                                    const double white[3],
+                                    QwcAdaptation adaptation,
+                                    uint8_t out[3]);
+
+/* CalRGB/CalGray with explicit adaptation. white/matrix/gamma NULL select the
+ * legacy defaults ([0.9505,1,1.089], identity, 1). COMPONENT reproduces the
+ * legacy product semantics byte-for-byte; BRADFORD uses a positive finite
+ * white point and adapts absolute XYZ to D50. */
+QWC_API QwcStatus qwc_calrgb_convert_ex(uint8_t *samples, size_t count,
+                                        const double white[3],
+                                        const double matrix[9],
+                                        const double gamma[3],
+                                        QwcAdaptation adaptation);
+QWC_API QwcStatus qwc_calgray_convert_ex(const uint8_t *gray, uint8_t *rgb,
+                                         size_t count, const double white[3],
+                                         double gamma,
+                                         QwcAdaptation adaptation);
+
+/* ICC validation and status-returning conversions. Header size/signature,
+ * tag table bounds, colour space/PCS, and every curve used by matrix/TRC are
+ * validated before samples are changed. 'para' curve types 0..4 and 'curv'
+ * count 0/1/table are supported by the RGB and Gray entry points. A failure
+ * leaves samples unchanged. count==0 still validates the profile. */
+QWC_API QwcStatus qwc_icc_validate(const uint8_t *profile, size_t size);
+QWC_API QwcStatus qwc_icc_convert_rgb_ex(uint8_t *samples, size_t count,
+                                         const uint8_t *profile, size_t size);
+QWC_API QwcStatus qwc_icc_convert_gray_ex(uint8_t *gray, size_t count,
+                                          const uint8_t *profile, size_t size);
+QWC_API QwcStatus qwc_icc_convert_cmyk_ex(uint8_t *cmyk, size_t count,
+                                          const uint8_t *profile, size_t size);
+
+/* Transfer-function primitives. Inputs/outputs are finite normalized values in
+ * [0,1]; out is written only on QWC_OK. PQ is normalized to 10000 cd/m2 as in
+ * B's independent HDR reference; HLG is the ARIB STD-B67/BT.2100 scene OETF
+ * and its inverse (no OOTF or display tone mapping is implied). */
+QWC_API QwcStatus qwc_transfer_srgb_decode(double encoded, double *linear);
+QWC_API QwcStatus qwc_transfer_srgb_encode(double linear, double *encoded);
+QWC_API QwcStatus qwc_transfer_pq_eotf(double code, double *linear);
+QWC_API QwcStatus qwc_transfer_pq_oetf(double linear, double *code);
+QWC_API QwcStatus qwc_transfer_hlg_oetf(double linear, double *encoded);
+QWC_API QwcStatus qwc_transfer_hlg_inverse_oetf(double encoded, double *linear);
+
 #ifdef __cplusplus
 }
 #endif
